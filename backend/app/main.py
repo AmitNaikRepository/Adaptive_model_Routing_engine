@@ -54,7 +54,7 @@ app = FastAPI(
     title="AI Gateway Router",
     description=(
         "Intelligent AI model routing system that optimizes costs by routing "
-        "queries to GPT-4, Claude Sonnet, or Claude Haiku based on complexity."
+        "queries to Mixtral 8x7B, Llama 3.1 70B, or Llama 3.1 8B via Groq based on complexity."
     ),
     version="1.0.0",
     docs_url="/docs",

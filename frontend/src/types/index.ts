@@ -6,7 +6,7 @@ export interface Analytics {
   summary: {
     total_queries: number;
     total_cost: number;
-    estimated_gpt4_cost: number;
+    estimated_premium_cost: number;
     total_savings: number;
     savings_percentage: number;
   };
@@ -27,7 +27,7 @@ export interface ModelStats {
 export interface DailyData {
   date: string;
   total_cost: number;
-  estimated_gpt4_cost: number;
+  estimated_premium_cost: number;
   savings: number;
   queries: number;
 }
@@ -65,7 +65,7 @@ export interface QueryResponse {
 export interface SummaryStats {
   total_queries: number;
   total_cost: string;
-  estimated_gpt4_cost: string;
+  estimated_premium_cost: string;
   total_savings: string;
   savings_percentage: string;
   model_usage: {

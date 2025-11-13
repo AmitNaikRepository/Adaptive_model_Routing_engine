@@ -1,5 +1,5 @@
 """
-Cost tracking and analytics service.
+Cost tracking and analytics service for Groq models.
 Handles logging queries and calculating cost savings.
 """
 from datetime import datetime, date, timedelta
@@ -10,18 +10,17 @@ from sqlalchemy import select, func, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.database import QueryLog, CostSummary
-from app.services.complexity_analyzer import ModelChoice
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
 
 class CostTracker:
-    """Tracks costs and calculates savings."""
+    """Tracks costs and calculates savings for Groq models."""
 
     def __init__(self):
-        """Initialize cost tracker."""
-        # Cost mappings for calculations
+        """Initialize cost tracker with Groq model pricing."""
+        # Groq model cost mappings
         self.costs = {
             "mixtral-8x7b-32768": {
                 "input": settings.cost_mixtral_input,
@@ -37,16 +36,17 @@ class CostTracker:
             },
         }
 
-    def calculate_gpt4_cost(self, input_tokens: int, output_tokens: int) -> float:
+        # Premium model baseline pricing (for comparison only)
+        self.premium_baseline_input = 0.03  # $30 per 1M tokens
+        self.premium_baseline_output = 0.06  # $60 per 1M tokens
+
+    def calculate_premium_baseline_cost(self, input_tokens: int, output_tokens: int) -> float:
         """
-        Calculate what this query would cost with GPT-4.
-        Used as a baseline for cost comparison (hypothetical premium model).
+        Calculate what this query would cost with a premium model.
+        Used only for cost comparison and savings calculation.
         """
-        # Using GPT-4 pricing as baseline for comparison
-        gpt4_input_cost = 0.03  # $0.03 per 1K input tokens
-        gpt4_output_cost = 0.06  # $0.06 per 1K output tokens
-        input_cost = (input_tokens / 1000) * gpt4_input_cost
-        output_cost = (output_tokens / 1000) * gpt4_output_cost
+        input_cost = (input_tokens / 1000) * self.premium_baseline_input
+        output_cost = (input_tokens / 1000) * self.premium_baseline_output
         return input_cost + output_cost
 
     async def log_query(
@@ -60,8 +60,8 @@ class CostTracker:
     ) -> QueryLog:
         """Log a query to the database."""
         try:
-            # Calculate what GPT-4 would have cost (for savings comparison)
-            gpt4_cost = self.calculate_gpt4_cost(
+            # Calculate baseline cost for comparison
+            premium_baseline_cost = self.calculate_premium_baseline_cost(
                 result["input_tokens"],
                 result["output_tokens"],
             )
@@ -92,8 +92,8 @@ class CostTracker:
             await db.commit()
             await db.refresh(log_entry)
 
-            # Update daily summary asynchronously
-            await self.update_daily_summary(db, log_entry, gpt4_cost)
+            # Update daily summary
+            await self.update_daily_summary(db, log_entry, premium_baseline_cost)
 
             return log_entry
 
@@ -103,7 +103,7 @@ class CostTracker:
             raise
 
     async def update_daily_summary(
-        self, db: AsyncSession, log_entry: QueryLog, gpt4_cost: float
+        self, db: AsyncSession, log_entry: QueryLog, premium_baseline_cost: float
     ):
         """Update or create daily cost summary."""
         try:
@@ -122,30 +122,28 @@ class CostTracker:
                 )
                 db.add(summary)
 
-            # Update model-specific stats
-            # Map Groq models to database fields (reusing existing schema)
-            # gpt4 field -> mixtral, sonnet field -> llama-70b, haiku field -> llama-8b
+            # Update model-specific stats for Groq models
             if "mixtral" in log_entry.selected_model:
-                summary.gpt4_queries += 1  # Using gpt4 field for Mixtral (premium)
-                summary.gpt4_cost += log_entry.total_cost
+                summary.mixtral_queries += 1
+                summary.mixtral_cost += log_entry.total_cost
             elif "70b" in log_entry.selected_model or "llama-3.1-70b" in log_entry.selected_model:
-                summary.sonnet_queries += 1  # Using sonnet field for Llama 70B (medium)
-                summary.sonnet_cost += log_entry.total_cost
+                summary.llama70b_queries += 1
+                summary.llama70b_cost += log_entry.total_cost
             elif "8b" in log_entry.selected_model or "llama-3.1-8b" in log_entry.selected_model:
-                summary.haiku_queries += 1  # Using haiku field for Llama 8B (fast)
-                summary.haiku_cost += log_entry.total_cost
+                summary.llama8b_queries += 1
+                summary.llama8b_cost += log_entry.total_cost
 
             # Update totals
             summary.total_queries += 1
             summary.total_cost += log_entry.total_cost
             summary.total_tokens += log_entry.total_tokens
-            summary.estimated_gpt4_cost += gpt4_cost
+            summary.estimated_premium_cost += premium_baseline_cost
 
             # Calculate savings
-            summary.cost_savings = summary.estimated_gpt4_cost - summary.total_cost
-            if summary.estimated_gpt4_cost > 0:
+            summary.cost_savings = summary.estimated_premium_cost - summary.total_cost
+            if summary.estimated_premium_cost > 0:
                 summary.savings_percentage = (
-                    summary.cost_savings / summary.estimated_gpt4_cost
+                    summary.cost_savings / summary.estimated_premium_cost
                 ) * 100
 
             await db.commit()
@@ -183,21 +181,21 @@ class CostTracker:
             total_queries = sum(s.total_queries for s in summaries)
             total_cost = sum(s.total_cost for s in summaries)
             total_savings = sum(s.cost_savings for s in summaries)
-            estimated_gpt4_cost = sum(s.estimated_gpt4_cost for s in summaries)
+            estimated_premium_cost = sum(s.estimated_premium_cost for s in summaries)
 
-            # Model distribution
-            gpt4_queries = sum(s.gpt4_queries for s in summaries)
-            sonnet_queries = sum(s.sonnet_queries for s in summaries)
-            haiku_queries = sum(s.haiku_queries for s in summaries)
+            # Model distribution for Groq models
+            mixtral_queries = sum(s.mixtral_queries for s in summaries)
+            llama70b_queries = sum(s.llama70b_queries for s in summaries)
+            llama8b_queries = sum(s.llama8b_queries for s in summaries)
 
-            gpt4_cost = sum(s.gpt4_cost for s in summaries)
-            sonnet_cost = sum(s.sonnet_cost for s in summaries)
-            haiku_cost = sum(s.haiku_cost for s in summaries)
+            mixtral_cost = sum(s.mixtral_cost for s in summaries)
+            llama70b_cost = sum(s.llama70b_cost for s in summaries)
+            llama8b_cost = sum(s.llama8b_cost for s in summaries)
 
             # Calculate percentages
             savings_percentage = (
-                (total_savings / estimated_gpt4_cost * 100)
-                if estimated_gpt4_cost > 0
+                (total_savings / estimated_premium_cost * 100)
+                if estimated_premium_cost > 0
                 else 0
             )
 
@@ -206,7 +204,7 @@ class CostTracker:
                 {
                     "date": s.date.strftime("%Y-%m-%d"),
                     "total_cost": float(s.total_cost),
-                    "estimated_gpt4_cost": float(s.estimated_gpt4_cost),
+                    "estimated_premium_cost": float(s.estimated_premium_cost),
                     "savings": float(s.cost_savings),
                     "queries": s.total_queries,
                 }
@@ -221,29 +219,29 @@ class CostTracker:
                 "summary": {
                     "total_queries": total_queries,
                     "total_cost": float(total_cost),
-                    "estimated_gpt4_cost": float(estimated_gpt4_cost),
+                    "estimated_premium_cost": float(estimated_premium_cost),
                     "total_savings": float(total_savings),
                     "savings_percentage": float(savings_percentage),
                 },
                 "model_distribution": {
                     "mixtral": {
-                        "queries": gpt4_queries,  # Using gpt4 field for Mixtral
-                        "cost": float(gpt4_cost),
-                        "percentage": (gpt4_queries / total_queries * 100)
+                        "queries": mixtral_queries,
+                        "cost": float(mixtral_cost),
+                        "percentage": (mixtral_queries / total_queries * 100)
                         if total_queries > 0
                         else 0,
                     },
                     "llama_70b": {
-                        "queries": sonnet_queries,  # Using sonnet field for Llama 70B
-                        "cost": float(sonnet_cost),
-                        "percentage": (sonnet_queries / total_queries * 100)
+                        "queries": llama70b_queries,
+                        "cost": float(llama70b_cost),
+                        "percentage": (llama70b_queries / total_queries * 100)
                         if total_queries > 0
                         else 0,
                     },
                     "llama_8b": {
-                        "queries": haiku_queries,  # Using haiku field for Llama 8B
-                        "cost": float(haiku_cost),
-                        "percentage": (haiku_queries / total_queries * 100)
+                        "queries": llama8b_queries,
+                        "cost": float(llama8b_cost),
+                        "percentage": (llama8b_queries / total_queries * 100)
                         if total_queries > 0
                         else 0,
                     },

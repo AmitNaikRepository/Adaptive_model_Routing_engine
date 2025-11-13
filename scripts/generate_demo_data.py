@@ -58,68 +58,72 @@ SENSITIVE_QUERIES = [
 def calculate_expected_distribution() -> Tuple[int, int, int]:
     """
     Calculate expected distribution for 10,000 queries.
-    Target: 65% Haiku, 25% Sonnet, 10% GPT-4
+    Target: 65% Llama 8B, 25% Llama 70B, 10% Mixtral
     """
     total = 10000
-    haiku_pct = 0.65
-    sonnet_pct = 0.25
-    gpt4_pct = 0.10
+    llama_8b_pct = 0.65
+    llama_70b_pct = 0.25
+    mixtral_pct = 0.10
 
     return (
-        int(total * haiku_pct),  # 6500
-        int(total * sonnet_pct),  # 2500
-        int(total * gpt4_pct),     # 1000
+        int(total * llama_8b_pct),  # 6500
+        int(total * llama_70b_pct),  # 2500
+        int(total * mixtral_pct),     # 1000
     )
 
 
-def calculate_costs(haiku_count: int, sonnet_count: int, gpt4_count: int) -> dict:
+def calculate_costs(llama_8b_count: int, llama_70b_count: int, mixtral_count: int) -> dict:
     """Calculate expected costs based on query distribution."""
     # Average tokens per query
     avg_input_tokens = 100
     avg_output_tokens = 200
 
-    # Cost per 1K tokens
-    haiku_input_cost = 0.00025
-    haiku_output_cost = 0.00125
-    sonnet_input_cost = 0.003
-    sonnet_output_cost = 0.015
-    gpt4_input_cost = 0.03
-    gpt4_output_cost = 0.06
+    # Groq cost per 1K tokens
+    llama_8b_input_cost = 0.00005
+    llama_8b_output_cost = 0.00008
+    llama_70b_input_cost = 0.00059
+    llama_70b_output_cost = 0.00079
+    mixtral_input_cost = 0.00024
+    mixtral_output_cost = 0.00024
 
-    # Calculate costs
-    haiku_cost = haiku_count * (
-        (avg_input_tokens / 1000) * haiku_input_cost +
-        (avg_output_tokens / 1000) * haiku_output_cost
+    # Premium baseline cost per 1K tokens (for comparison)
+    premium_input_cost = 0.03
+    premium_output_cost = 0.06
+
+    # Calculate costs for each model
+    llama_8b_cost = llama_8b_count * (
+        (avg_input_tokens / 1000) * llama_8b_input_cost +
+        (avg_output_tokens / 1000) * llama_8b_output_cost
     )
 
-    sonnet_cost = sonnet_count * (
-        (avg_input_tokens / 1000) * sonnet_input_cost +
-        (avg_output_tokens / 1000) * sonnet_output_cost
+    llama_70b_cost = llama_70b_count * (
+        (avg_input_tokens / 1000) * llama_70b_input_cost +
+        (avg_output_tokens / 1000) * llama_70b_output_cost
     )
 
-    gpt4_cost = gpt4_count * (
-        (avg_input_tokens / 1000) * gpt4_input_cost +
-        (avg_output_tokens / 1000) * gpt4_output_cost
+    mixtral_cost = mixtral_count * (
+        (avg_input_tokens / 1000) * mixtral_input_cost +
+        (avg_output_tokens / 1000) * mixtral_output_cost
     )
 
-    actual_cost = haiku_cost + sonnet_cost + gpt4_cost
+    actual_cost = llama_8b_cost + llama_70b_cost + mixtral_cost
 
-    # Calculate GPT-4 only cost
-    total_queries = haiku_count + sonnet_count + gpt4_count
-    gpt4_only_cost = total_queries * (
-        (avg_input_tokens / 1000) * gpt4_input_cost +
-        (avg_output_tokens / 1000) * gpt4_output_cost
+    # Calculate premium model only cost (baseline comparison)
+    total_queries = llama_8b_count + llama_70b_count + mixtral_count
+    premium_only_cost = total_queries * (
+        (avg_input_tokens / 1000) * premium_input_cost +
+        (avg_output_tokens / 1000) * premium_output_cost
     )
 
-    savings = gpt4_only_cost - actual_cost
-    savings_pct = (savings / gpt4_only_cost) * 100
+    savings = premium_only_cost - actual_cost
+    savings_pct = (savings / premium_only_cost) * 100
 
     return {
-        "haiku_cost": haiku_cost,
-        "sonnet_cost": sonnet_cost,
-        "gpt4_cost": gpt4_cost,
+        "llama_8b_cost": llama_8b_cost,
+        "llama_70b_cost": llama_70b_cost,
+        "mixtral_cost": mixtral_cost,
         "actual_cost": actual_cost,
-        "gpt4_only_cost": gpt4_only_cost,
+        "premium_only_cost": premium_only_cost,
         "savings": savings,
         "savings_percentage": savings_pct,
     }
@@ -127,41 +131,41 @@ def calculate_costs(haiku_count: int, sonnet_count: int, gpt4_count: int) -> dic
 
 def print_demo_results():
     """Print expected demo results."""
-    haiku_count, sonnet_count, gpt4_count = calculate_expected_distribution()
-    costs = calculate_costs(haiku_count, sonnet_count, gpt4_count)
+    llama_8b_count, llama_70b_count, mixtral_count = calculate_expected_distribution()
+    costs = calculate_costs(llama_8b_count, llama_70b_count, mixtral_count)
 
     print("=" * 60)
     print("AI Gateway Router - Expected Demo Results")
     print("=" * 60)
     print()
-    print(f"Total Queries: {haiku_count + sonnet_count + gpt4_count:,}")
-    print(f"Actual Cost: ${costs['actual_cost']:.2f}")
-    print(f"GPT-4 Only Cost: ${costs['gpt4_only_cost']:.2f}")
+    print(f"Total Queries: {llama_8b_count + llama_70b_count + mixtral_count:,}")
+    print(f"Actual Cost (Groq): ${costs['actual_cost']:.2f}")
+    print(f"Premium Model Cost: ${costs['premium_only_cost']:.2f}")
     print(f"Total Savings: ${costs['savings']:.2f}")
     print(f"Savings Percentage: {costs['savings_percentage']:.1f}%")
     print()
     print("Model Distribution:")
-    print(f"├─ Claude Haiku: {(haiku_count/10000)*100:.0f}% ({haiku_count:,} queries) - ${costs['haiku_cost']:.2f}")
-    print(f"├─ Claude Sonnet: {(sonnet_count/10000)*100:.0f}% ({sonnet_count:,} queries) - ${costs['sonnet_cost']:.2f}")
-    print(f"└─ GPT-4: {(gpt4_count/10000)*100:.0f}% ({gpt4_count:,} queries) - ${costs['gpt4_cost']:.2f}")
+    print(f"├─ Llama 3.1 8B: {(llama_8b_count/10000)*100:.0f}% ({llama_8b_count:,} queries) - ${costs['llama_8b_cost']:.2f}")
+    print(f"├─ Llama 3.1 70B: {(llama_70b_count/10000)*100:.0f}% ({llama_70b_count:,} queries) - ${costs['llama_70b_cost']:.2f}")
+    print(f"└─ Mixtral 8x7B: {(mixtral_count/10000)*100:.0f}% ({mixtral_count:,} queries) - ${costs['mixtral_cost']:.2f}")
     print()
     print("=" * 60)
     print()
     print("Sample Queries:")
     print()
-    print("Simple (Haiku):")
+    print("Simple (Llama 8B):")
     for q in SIMPLE_QUERIES[:3]:
         print(f"  - {q}")
     print()
-    print("Medium (Sonnet):")
+    print("Medium (Llama 70B):")
     for q in MEDIUM_QUERIES[:3]:
         print(f"  - {q}")
     print()
-    print("Complex (GPT-4):")
+    print("Complex (Mixtral):")
     for q in COMPLEX_QUERIES[:2]:
         print(f"  - {q}")
     print()
-    print("Sensitive (GPT-4):")
+    print("Sensitive (Mixtral):")
     for q in SENSITIVE_QUERIES[:2]:
         print(f"  - {q}")
     print()

@@ -71,21 +71,21 @@ class CostSummary(Base):
     id = Column(Integer, primary_key=True, index=True)
     date = Column(DateTime, index=True, unique=True)
 
-    # Per-model statistics
-    gpt4_queries = Column(Integer, default=0)
-    gpt4_cost = Column(Float, default=0.0)
-    sonnet_queries = Column(Integer, default=0)
-    sonnet_cost = Column(Float, default=0.0)
-    haiku_queries = Column(Integer, default=0)
-    haiku_cost = Column(Float, default=0.0)
+    # Per-model statistics (Groq models only)
+    mixtral_queries = Column(Integer, default=0)
+    mixtral_cost = Column(Float, default=0.0)
+    llama70b_queries = Column(Integer, default=0)
+    llama70b_cost = Column(Float, default=0.0)
+    llama8b_queries = Column(Integer, default=0)
+    llama8b_cost = Column(Float, default=0.0)
 
     # Total statistics
     total_queries = Column(Integer, default=0)
     total_cost = Column(Float, default=0.0)
     total_tokens = Column(Integer, default=0)
 
-    # Savings calculation
-    estimated_gpt4_cost = Column(Float, default=0.0)  # If all queries used GPT-4
+    # Savings calculation (baseline comparison vs premium model)
+    estimated_premium_cost = Column(Float, default=0.0)  # Baseline for cost comparison
     cost_savings = Column(Float, default=0.0)
     savings_percentage = Column(Float, default=0.0)
 
