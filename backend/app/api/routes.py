@@ -23,7 +23,7 @@ class QueryRequest(BaseModel):
     query: str = Field(..., description="The query to process", min_length=1)
     force_model: Optional[str] = Field(
         None,
-        description="Force a specific model (gpt-4, claude-sonnet-3-5, claude-haiku-3)",
+        description="Force a specific model (mixtral-8x7b-32768, llama-3.1-70b-versatile, llama-3.1-8b-instant)",
     )
 
 
@@ -72,9 +72,9 @@ async def process_query(
     Process a query with intelligent routing.
 
     The system analyzes the query and routes it to the most appropriate model:
-    - Simple queries → Claude Haiku (fast & cheap)
-    - Medium complexity → Claude Sonnet (balanced)
-    - Complex/sensitive → GPT-4 (premium)
+    - Simple queries → Llama 3.1 8B (fast & cheap)
+    - Medium complexity → Llama 3.1 70B (balanced)
+    - Complex/sensitive → Mixtral 8x7B (premium)
     """
     try:
         logger.info(f"Processing query: {request.query[:100]}...")
@@ -190,7 +190,7 @@ async def get_analytics(
     - Total cost and savings
     - Model distribution
     - Daily cost breakdown
-    - Savings percentage vs. using GPT-4 for everything
+    - Savings percentage vs. using premium model for everything
     """
     try:
         analytics = await cost_tracker.get_analytics(
@@ -222,13 +222,13 @@ async def get_summary_stats(db: AsyncSession = Depends(get_db)):
         return {
             "total_queries": summary["total_queries"],
             "total_cost": f"${summary['total_cost']:.4f}",
-            "estimated_gpt4_cost": f"${summary['estimated_gpt4_cost']:.4f}",
+            "estimated_premium_cost": f"${summary['estimated_premium_cost']:.4f}",
             "total_savings": f"${summary['total_savings']:.4f}",
             "savings_percentage": f"{summary['savings_percentage']:.1f}%",
             "model_usage": {
-                "haiku": f"{distribution['haiku']['percentage']:.1f}%",
-                "sonnet": f"{distribution['sonnet']['percentage']:.1f}%",
-                "gpt4": f"{distribution['gpt4']['percentage']:.1f}%",
+                "llama_8b": f"{distribution['llama_8b']['percentage']:.1f}%",
+                "llama_70b": f"{distribution['llama_70b']['percentage']:.1f}%",
+                "mixtral": f"{distribution['mixtral']['percentage']:.1f}%",
             },
         }
 

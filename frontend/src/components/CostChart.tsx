@@ -36,10 +36,10 @@ export default function CostChart({ data }: CostChartProps) {
           />
           <Line
             type="monotone"
-            dataKey="estimated_gpt4_cost"
+            dataKey="estimated_premium_cost"
             stroke="#a855f7"
             strokeWidth={2}
-            name="GPT-4 Only Cost"
+            name="Premium Model Cost"
             dot={{ fill: '#a855f7' }}
           />
           <Line

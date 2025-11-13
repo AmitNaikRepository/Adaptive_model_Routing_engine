@@ -239,7 +239,7 @@ Get cost analytics and savings data.
   "summary": {
     "total_queries": 10000,
     "total_cost": 2.50,
-    "estimated_gpt4_cost": 150.00,
+    "estimated_premium_cost": 150.00,
     "total_savings": 147.50,
     "savings_percentage": 98.3
   },
@@ -407,7 +407,7 @@ curl http://localhost:8000/api/v1/analytics
 ### Test Different Query Types
 
 ```bash
-# Simple query (should route to Haiku)
+# Simple query (should route to Llama 8B)
 curl -X POST http://localhost:8000/api/v1/query \
   -H "Content-Type: application/json" \
   -d '{"query": "What is the capital of France?"}'

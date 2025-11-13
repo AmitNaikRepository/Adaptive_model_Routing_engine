@@ -29,8 +29,8 @@ else
 fi
 echo ""
 
-# Test 2: Simple Query (should route to Haiku)
-echo -e "${YELLOW}Test 2: Simple Query (should route to Haiku)${NC}"
+# Test 2: Simple Query (should route to Llama 8B)
+echo -e "${YELLOW}Test 2: Simple Query (should route to Llama 8B)${NC}"
 response=$(curl -s -X POST "$API_URL/query" \
   -H "Content-Type: application/json" \
   -d '{"query": "What is 2+2?"}')
@@ -38,17 +38,17 @@ response=$(curl -s -X POST "$API_URL/query" \
 model=$(echo "$response" | jq -r '.model_used')
 cost=$(echo "$response" | jq -r '.cost_details.total_cost')
 
-if [[ "$model" == *"haiku"* ]]; then
-    echo -e "${GREEN}✓ Correctly routed to Haiku${NC}"
+if [[ "$model" == *"8b"* ]]; then
+    echo -e "${GREEN}✓ Correctly routed to Llama 8B${NC}"
     echo "Model: $model"
     echo "Cost: \$$cost"
 else
-    echo -e "${RED}✗ Expected Haiku, got $model${NC}"
+    echo -e "${RED}✗ Expected Llama 8B, got $model${NC}"
 fi
 echo ""
 
-# Test 3: Medium Complexity Query (should route to Sonnet)
-echo -e "${YELLOW}Test 3: Medium Complexity Query (should route to Sonnet)${NC}"
+# Test 3: Medium Complexity Query (should route to Llama 70B)
+echo -e "${YELLOW}Test 3: Medium Complexity Query (should route to Llama 70B)${NC}"
 response=$(curl -s -X POST "$API_URL/query" \
   -H "Content-Type: application/json" \
   -d '{"query": "Explain the concept of recursion in programming with an example."}')
@@ -56,17 +56,17 @@ response=$(curl -s -X POST "$API_URL/query" \
 model=$(echo "$response" | jq -r '.model_used')
 cost=$(echo "$response" | jq -r '.cost_details.total_cost')
 
-if [[ "$model" == *"sonnet"* ]]; then
-    echo -e "${GREEN}✓ Correctly routed to Sonnet${NC}"
+if [[ "$model" == *"70b"* ]]; then
+    echo -e "${GREEN}✓ Correctly routed to Llama 70B${NC}"
     echo "Model: $model"
     echo "Cost: \$$cost"
 else
-    echo -e "${YELLOW}⚠ Expected Sonnet, got $model${NC}"
+    echo -e "${YELLOW}⚠ Expected Llama 70B, got $model${NC}"
 fi
 echo ""
 
-# Test 4: Complex Query (should route to GPT-4)
-echo -e "${YELLOW}Test 4: Complex Query (should route to GPT-4)${NC}"
+# Test 4: Complex Query (should route to Mixtral)
+echo -e "${YELLOW}Test 4: Complex Query (should route to Mixtral)${NC}"
 response=$(curl -s -X POST "$API_URL/query" \
   -H "Content-Type: application/json" \
   -d '{"query": "Provide a detailed mathematical explanation of quantum entanglement, including the EPR paradox, Bell inequalities, and their implications for quantum computing. Include relevant equations and proofs."}')
@@ -74,12 +74,12 @@ response=$(curl -s -X POST "$API_URL/query" \
 model=$(echo "$response" | jq -r '.model_used')
 cost=$(echo "$response" | jq -r '.cost_details.total_cost')
 
-if [[ "$model" == *"gpt-4"* ]]; then
-    echo -e "${GREEN}✓ Correctly routed to GPT-4${NC}"
+if [[ "$model" == *"mixtral"* ]]; then
+    echo -e "${GREEN}✓ Correctly routed to Mixtral${NC}"
     echo "Model: $model"
     echo "Cost: \$$cost"
 else
-    echo -e "${YELLOW}⚠ Expected GPT-4, got $model${NC}"
+    echo -e "${YELLOW}⚠ Expected Mixtral, got $model${NC}"
 fi
 echo ""
 
