@@ -139,25 +139,24 @@ export default function Dashboard() {
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <ModelUsageCard
-                model="Claude Haiku"
-                percentage={summary.model_usage.haiku}
+                model="Llama 8B"
+                percentage={summary.model_usage.llama_8b}
                 color="bg-green-500"
                 description="Fast & economical"
               />
               <ModelUsageCard
-                model="Claude Sonnet"
-                percentage={summary.model_usage.sonnet}
+                model="Llama 70B"
+                percentage={summary.model_usage.llama_70b}
                 color="bg-blue-500"
                 description="Balanced performance"
               />
               <ModelUsageCard
-                model="GPT-4"
-                percentage={summary.model_usage.gpt4}
+                model="Mixtral 8x7B"
+                percentage={summary.model_usage.mixtral}
                 color="bg-purple-500"
                 description="Premium quality"
               />
-            </div>
-          </div>
+            </div>          </div>
         )}
       </main>
     </div>

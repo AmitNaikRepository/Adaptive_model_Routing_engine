@@ -23,24 +23,30 @@ class CostTracker:
         """Initialize cost tracker."""
         # Cost mappings for calculations
         self.costs = {
-            "gpt-4": {
-                "input": settings.cost_gpt4_input,
-                "output": settings.cost_gpt4_output,
+            "mixtral-8x7b-32768": {
+                "input": settings.cost_mixtral_input,
+                "output": settings.cost_mixtral_output,
             },
-            "claude-sonnet-3-5": {
-                "input": settings.cost_sonnet_input,
-                "output": settings.cost_sonnet_output,
+            "llama-3.1-70b-versatile": {
+                "input": settings.cost_llama_70b_input,
+                "output": settings.cost_llama_70b_output,
             },
-            "claude-haiku-3": {
-                "input": settings.cost_haiku_input,
-                "output": settings.cost_haiku_output,
+            "llama-3.1-8b-instant": {
+                "input": settings.cost_llama_8b_input,
+                "output": settings.cost_llama_8b_output,
             },
         }
 
     def calculate_gpt4_cost(self, input_tokens: int, output_tokens: int) -> float:
-        """Calculate what this query would cost with GPT-4."""
-        input_cost = (input_tokens / 1000) * settings.cost_gpt4_input
-        output_cost = (output_tokens / 1000) * settings.cost_gpt4_output
+        """
+        Calculate what this query would cost with GPT-4.
+        Used as a baseline for cost comparison (hypothetical premium model).
+        """
+        # Using GPT-4 pricing as baseline for comparison
+        gpt4_input_cost = 0.03  # $0.03 per 1K input tokens
+        gpt4_output_cost = 0.06  # $0.06 per 1K output tokens
+        input_cost = (input_tokens / 1000) * gpt4_input_cost
+        output_cost = (output_tokens / 1000) * gpt4_output_cost
         return input_cost + output_cost
 
     async def log_query(
@@ -117,14 +123,16 @@ class CostTracker:
                 db.add(summary)
 
             # Update model-specific stats
-            if "gpt-4" in log_entry.selected_model:
-                summary.gpt4_queries += 1
+            # Map Groq models to database fields (reusing existing schema)
+            # gpt4 field -> mixtral, sonnet field -> llama-70b, haiku field -> llama-8b
+            if "mixtral" in log_entry.selected_model:
+                summary.gpt4_queries += 1  # Using gpt4 field for Mixtral (premium)
                 summary.gpt4_cost += log_entry.total_cost
-            elif "sonnet" in log_entry.selected_model:
-                summary.sonnet_queries += 1
+            elif "70b" in log_entry.selected_model or "llama-3.1-70b" in log_entry.selected_model:
+                summary.sonnet_queries += 1  # Using sonnet field for Llama 70B (medium)
                 summary.sonnet_cost += log_entry.total_cost
-            elif "haiku" in log_entry.selected_model:
-                summary.haiku_queries += 1
+            elif "8b" in log_entry.selected_model or "llama-3.1-8b" in log_entry.selected_model:
+                summary.haiku_queries += 1  # Using haiku field for Llama 8B (fast)
                 summary.haiku_cost += log_entry.total_cost
 
             # Update totals
@@ -218,22 +226,22 @@ class CostTracker:
                     "savings_percentage": float(savings_percentage),
                 },
                 "model_distribution": {
-                    "gpt4": {
-                        "queries": gpt4_queries,
+                    "mixtral": {
+                        "queries": gpt4_queries,  # Using gpt4 field for Mixtral
                         "cost": float(gpt4_cost),
                         "percentage": (gpt4_queries / total_queries * 100)
                         if total_queries > 0
                         else 0,
                     },
-                    "sonnet": {
-                        "queries": sonnet_queries,
+                    "llama_70b": {
+                        "queries": sonnet_queries,  # Using sonnet field for Llama 70B
                         "cost": float(sonnet_cost),
                         "percentage": (sonnet_queries / total_queries * 100)
                         if total_queries > 0
                         else 0,
                     },
-                    "haiku": {
-                        "queries": haiku_queries,
+                    "llama_8b": {
+                        "queries": haiku_queries,  # Using haiku field for Llama 8B
                         "cost": float(haiku_cost),
                         "percentage": (haiku_queries / total_queries * 100)
                         if total_queries > 0
