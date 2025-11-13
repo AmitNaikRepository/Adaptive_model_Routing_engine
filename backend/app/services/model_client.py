@@ -1,5 +1,5 @@
 """
-Model client for interacting with OpenAI and Anthropic APIs.
+Model client for interacting with Groq API.
 Handles API calls, retries, and response processing.
 """
 import asyncio
@@ -10,7 +10,6 @@ from datetime import datetime
 import logging
 
 import openai
-import anthropic
 from tenacity import (
     retry,
     stop_after_attempt,
@@ -25,35 +24,36 @@ logger = logging.getLogger(__name__)
 
 
 class ModelClient:
-    """Client for interacting with AI models."""
+    """Client for interacting with Groq AI models."""
 
     def __init__(self):
-        """Initialize model clients."""
-        self.openai_client = openai.AsyncOpenAI(api_key=settings.openai_api_key)
-        self.anthropic_client = anthropic.AsyncAnthropic(
-            api_key=settings.anthropic_api_key
+        """Initialize Groq client."""
+        # Groq uses OpenAI-compatible API
+        self.client = openai.AsyncOpenAI(
+            api_key=settings.groq_api_key,
+            base_url="https://api.groq.com/openai/v1"
         )
 
-        # Model name mappings
+        # Model name mappings (Groq model names)
         self.model_names = {
-            ModelChoice.GPT4: "gpt-4-turbo-preview",
-            ModelChoice.SONNET: "claude-3-5-sonnet-20241022",
-            ModelChoice.HAIKU: "claude-3-5-haiku-20241022",
+            ModelChoice.MIXTRAL: "mixtral-8x7b-32768",
+            ModelChoice.LLAMA_70B: "llama-3.1-70b-versatile",
+            ModelChoice.LLAMA_8B: "llama-3.1-8b-instant",
         }
 
         # Cost per 1K tokens
         self.costs = {
-            ModelChoice.GPT4: {
-                "input": settings.cost_gpt4_input,
-                "output": settings.cost_gpt4_output,
+            ModelChoice.MIXTRAL: {
+                "input": settings.cost_mixtral_input,
+                "output": settings.cost_mixtral_output,
             },
-            ModelChoice.SONNET: {
-                "input": settings.cost_sonnet_input,
-                "output": settings.cost_sonnet_output,
+            ModelChoice.LLAMA_70B: {
+                "input": settings.cost_llama_70b_input,
+                "output": settings.cost_llama_70b_output,
             },
-            ModelChoice.HAIKU: {
-                "input": settings.cost_haiku_input,
-                "output": settings.cost_haiku_output,
+            ModelChoice.LLAMA_8B: {
+                "input": settings.cost_llama_8b_input,
+                "output": settings.cost_llama_8b_output,
             },
         }
 
@@ -80,16 +80,16 @@ class ModelClient:
     @retry(
         stop=stop_after_attempt(3),
         wait=wait_exponential(multiplier=1, min=2, max=10),
-        retry=retry_if_exception_type((openai.APIError, anthropic.APIError)),
+        retry=retry_if_exception_type(openai.APIError),
     )
-    async def call_openai(
-        self, query: str, model: str = "gpt-4-turbo-preview"
+    async def call_groq(
+        self, query: str, model: str
     ) -> Tuple[str, Dict]:
-        """Call OpenAI API with retry logic."""
+        """Call Groq API with retry logic."""
         try:
             start_time = datetime.utcnow()
 
-            response = await self.openai_client.chat.completions.create(
+            response = await self.client.chat.completions.create(
                 model=model,
                 messages=[
                     {
@@ -122,49 +122,7 @@ class ModelClient:
             return content, metadata
 
         except Exception as e:
-            logger.error(f"OpenAI API error: {str(e)}")
-            raise
-
-    @retry(
-        stop=stop_after_attempt(3),
-        wait=wait_exponential(multiplier=1, min=2, max=10),
-        retry=retry_if_exception_type(anthropic.APIError),
-    )
-    async def call_anthropic(
-        self, query: str, model: str = "claude-3-5-sonnet-20241022"
-    ) -> Tuple[str, Dict]:
-        """Call Anthropic API with retry logic."""
-        try:
-            start_time = datetime.utcnow()
-
-            response = await self.anthropic_client.messages.create(
-                model=model,
-                max_tokens=2000,
-                temperature=0.7,
-                messages=[{"role": "user", "content": query}],
-            )
-
-            end_time = datetime.utcnow()
-            response_time = (end_time - start_time).total_seconds()
-
-            # Extract response data
-            content = response.content[0].text
-            input_tokens = response.usage.input_tokens
-            output_tokens = response.usage.output_tokens
-            total_tokens = input_tokens + output_tokens
-
-            metadata = {
-                "input_tokens": input_tokens,
-                "output_tokens": output_tokens,
-                "total_tokens": total_tokens,
-                "response_time": response_time,
-                "model": model,
-            }
-
-            return content, metadata
-
-        except Exception as e:
-            logger.error(f"Anthropic API error: {str(e)}")
+            logger.error(f"Groq API error: {str(e)}")
             raise
 
     async def query_model(
@@ -178,11 +136,8 @@ class ModelClient:
         fallback_used = False
 
         try:
-            # Call appropriate API
-            if model_choice == ModelChoice.GPT4:
-                content, metadata = await self.call_openai(query, model_name)
-            else:
-                content, metadata = await self.call_anthropic(query, model_name)
+            # Call Groq API
+            content, metadata = await self.call_groq(query, model_name)
 
         except Exception as e:
             logger.error(
@@ -194,20 +149,20 @@ class ModelClient:
 
             # Fallback logic
             fallback_used = True
-            if model_choice == ModelChoice.GPT4:
-                # Fallback to Sonnet
-                logger.info("Falling back to Claude Sonnet")
-                model_choice = ModelChoice.SONNET
+            if model_choice == ModelChoice.MIXTRAL:
+                # Fallback to Llama 70B
+                logger.info("Falling back to Llama 70B")
+                model_choice = ModelChoice.LLAMA_70B
                 model_name = self.model_names[model_choice]
-                content, metadata = await self.call_anthropic(query, model_name)
-            elif model_choice == ModelChoice.SONNET:
-                # Fallback to Haiku
-                logger.info("Falling back to Claude Haiku")
-                model_choice = ModelChoice.HAIKU
+                content, metadata = await self.call_groq(query, model_name)
+            elif model_choice == ModelChoice.LLAMA_70B:
+                # Fallback to Llama 8B
+                logger.info("Falling back to Llama 8B")
+                model_choice = ModelChoice.LLAMA_8B
                 model_name = self.model_names[model_choice]
-                content, metadata = await self.call_anthropic(query, model_name)
+                content, metadata = await self.call_groq(query, model_name)
             else:
-                # Haiku has no fallback
+                # Llama 8B has no fallback
                 raise
 
         # Calculate costs

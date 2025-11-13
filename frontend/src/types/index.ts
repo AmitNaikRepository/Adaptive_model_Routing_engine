@@ -11,9 +11,9 @@ export interface Analytics {
     savings_percentage: number;
   };
   model_distribution: {
-    gpt4: ModelStats;
-    sonnet: ModelStats;
-    haiku: ModelStats;
+    mixtral: ModelStats;
+    llama_70b: ModelStats;
+    llama_8b: ModelStats;
   };
   daily_data: DailyData[];
 }
@@ -69,8 +69,8 @@ export interface SummaryStats {
   total_savings: string;
   savings_percentage: string;
   model_usage: {
-    haiku: string;
-    sonnet: string;
-    gpt4: string;
+    llama_8b: string;
+    llama_70b: string;
+    mixtral: string;
   };
 }

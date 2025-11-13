@@ -12,9 +12,9 @@ from app.core.config import settings
 
 class ModelChoice(str, Enum):
     """Available model choices."""
-    GPT4 = "gpt-4"
-    SONNET = "claude-sonnet-3-5"
-    HAIKU = "claude-haiku-3"
+    MIXTRAL = "mixtral-8x7b-32768"
+    LLAMA_70B = "llama-3.1-70b-versatile"
+    LLAMA_8B = "llama-3.1-8b-instant"
 
 
 class SensitivityType(str, Enum):
@@ -214,20 +214,20 @@ class ComplexityAnalyzer:
 
         # Route based on complexity and sensitivity
         if analysis["is_sensitive"]:
-            # Sensitive content → GPT-4
-            model = ModelChoice.GPT4
+            # Sensitive content → Mixtral (premium model)
+            model = ModelChoice.MIXTRAL
             reason = f"Sensitive content detected: {analysis['sensitivity_type']}"
         elif analysis["overall_complexity"] >= settings.complexity_threshold_high:
-            # High complexity → GPT-4
-            model = ModelChoice.GPT4
+            # High complexity → Mixtral
+            model = ModelChoice.MIXTRAL
             reason = "High complexity query"
         elif analysis["overall_complexity"] >= settings.complexity_threshold_medium:
-            # Medium complexity → Sonnet
-            model = ModelChoice.SONNET
+            # Medium complexity → Llama 70B
+            model = ModelChoice.LLAMA_70B
             reason = "Medium complexity query"
         else:
-            # Low complexity → Haiku
-            model = ModelChoice.HAIKU
+            # Low complexity → Llama 8B
+            model = ModelChoice.LLAMA_8B
             reason = "Simple query"
 
         analysis["selected_model"] = model.value

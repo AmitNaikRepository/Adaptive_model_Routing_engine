@@ -6,16 +6,16 @@ interface ModelDistributionProps {
 }
 
 const COLORS = {
-  haiku: '#10b981',
-  sonnet: '#3b82f6',
-  gpt4: '#a855f7',
+  llama_8b: '#10b981',
+  llama_70b: '#3b82f6',
+  mixtral: '#a855f7',
 };
 
 export default function ModelDistribution({ distribution }: ModelDistributionProps) {
   const data = [
-    { name: 'Claude Haiku', value: distribution.haiku.queries, cost: distribution.haiku.cost },
-    { name: 'Claude Sonnet', value: distribution.sonnet.queries, cost: distribution.sonnet.cost },
-    { name: 'GPT-4', value: distribution.gpt4.queries, cost: distribution.gpt4.cost },
+    { name: 'Llama 8B', value: distribution.llama_8b.queries, cost: distribution.llama_8b.cost },
+    { name: 'Llama 70B', value: distribution.llama_70b.queries, cost: distribution.llama_70b.cost },
+    { name: 'Mixtral 8x7B', value: distribution.mixtral.queries, cost: distribution.mixtral.cost },
   ].filter(item => item.value > 0);
 
   return (
@@ -37,11 +37,11 @@ export default function ModelDistribution({ distribution }: ModelDistributionPro
               <Cell
                 key={`cell-${index}`}
                 fill={
-                  entry.name.includes('Haiku')
-                    ? COLORS.haiku
-                    : entry.name.includes('Sonnet')
-                    ? COLORS.sonnet
-                    : COLORS.gpt4
+                  entry.name.includes('8B')
+                    ? COLORS.llama_8b
+                    : entry.name.includes('70B')
+                    ? COLORS.llama_70b
+                    : COLORS.mixtral
                 }
               />
             ))}

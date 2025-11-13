@@ -8,8 +8,7 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
     # API Keys
-    openai_api_key: str = Field(..., env="OPENAI_API_KEY")
-    anthropic_api_key: str = Field(..., env="ANTHROPIC_API_KEY")
+    groq_api_key: str = Field(..., env="GROQ_API_KEY")
 
     # Database
     database_url: str = Field(
@@ -28,17 +27,22 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8000, env="API_PORT")
 
     # Model Configuration
-    default_model: str = Field(default="claude-haiku", env="DEFAULT_MODEL")
+    default_model: str = Field(default="llama-3.1-8b-instant", env="DEFAULT_MODEL")
     enable_caching: bool = Field(default=True, env="ENABLE_CACHING")
     cache_ttl: int = Field(default=3600, env="CACHE_TTL")
 
     # Cost per 1K tokens (in USD)
-    cost_gpt4_input: float = Field(default=0.03, env="COST_GPT4_INPUT")
-    cost_gpt4_output: float = Field(default=0.06, env="COST_GPT4_OUTPUT")
-    cost_sonnet_input: float = Field(default=0.003, env="COST_SONNET_INPUT")
-    cost_sonnet_output: float = Field(default=0.015, env="COST_SONNET_OUTPUT")
-    cost_haiku_input: float = Field(default=0.00025, env="COST_HAIKU_INPUT")
-    cost_haiku_output: float = Field(default=0.00125, env="COST_HAIKU_OUTPUT")
+    # Groq Llama 3.1 8B Instant
+    cost_llama_8b_input: float = Field(default=0.00005, env="COST_LLAMA_8B_INPUT")
+    cost_llama_8b_output: float = Field(default=0.00008, env="COST_LLAMA_8B_OUTPUT")
+
+    # Groq Llama 3.1 70B Versatile
+    cost_llama_70b_input: float = Field(default=0.00059, env="COST_LLAMA_70B_INPUT")
+    cost_llama_70b_output: float = Field(default=0.00079, env="COST_LLAMA_70B_OUTPUT")
+
+    # Groq Mixtral 8x7B
+    cost_mixtral_input: float = Field(default=0.00024, env="COST_MIXTRAL_INPUT")
+    cost_mixtral_output: float = Field(default=0.00024, env="COST_MIXTRAL_OUTPUT")
 
     # Routing Thresholds
     complexity_threshold_high: float = Field(default=0.7, env="COMPLEXITY_THRESHOLD_HIGH")
